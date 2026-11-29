@@ -21,15 +21,15 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple/
 
 # 复制项目代码（含多 Agent 结构）
-RUN mkdir -p /app/core /app/agents /app/tools /app/workflows /app/templates /app/static /app/harness
+RUN mkdir -p /app/core /app/agents /app/tools /app/workflows /app/templates /app/static /app/data_sources
 COPY *.py ./
 COPY core/ core/
+COPY data_sources/ data_sources/
 COPY agents/ agents/
 COPY tools/ tools/
 COPY workflows/ workflows/
 COPY templates/ templates/
 COPY static/ static/
-COPY harness/ harness/
 COPY tests/ tests/
 COPY pytest.ini .
 COPY portfolio.json.example portfolio.json.example
