@@ -3364,3 +3364,18 @@ f"插针={pin_text} "
 新增 `_atr` helper（口径与 `calculate_atr` 一致）与 `TestDetectPinsAtFilter` 4 例，含真实数据上的跨实现一致性断言。全套 **211 passed**。
 
 教训：“调用方缺上下文”往往是想当然——真正该问的是“计算时手多边有没有那些列”。这里 high/low/close 都在，却因为“文本没有 ATR 字段”而放弃了过滤。
+
+---
+
+## 测试基线（2026-11-30 实跑）
+
+```bash
+.venv/Scripts/python.exe -X utf8 -m pytest tests -q
+# 211 passed, 22 warnings in 47.57s   (Python 3.12.10 / pytest 9.1.1)
+```
+
+覆盖 10 个文件：通达信口径对齐（`technical_indicators_tdx` 25 例、`data_sources_technical_tdx` 31 例）、
+插针识别与 ATR 过滤（`technical_indicators_pins` 27 例）、下单与订单分级、
+风控（`run_virtual_risk` 18 例）、组合绩效、交易计划与缓存、broker 桩、Web 看板。
+
+`_import/tests/` 那 5 个是早先版本遗留，不在 `testpaths` 里，默认不跑。
