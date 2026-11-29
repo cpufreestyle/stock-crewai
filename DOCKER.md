@@ -14,13 +14,7 @@ cp .env.example .env
 # MODEL_NAME=deepseek/deepseek-chat-v3-0324
 ```
 
-### 2. 初始化持仓数据
-
-```bash
-cp portfolio.json.example portfolio.json
-```
-
-### 3. 构建并启动
+### 2. 构建并启动
 
 ```bash
 # 虚拟盘自动交易（循环模式，交易时段每10分钟执行）
@@ -30,7 +24,7 @@ docker compose up -d
 docker compose logs -f
 ```
 
-### 4. 运行 CrewAI 多智能体分析（可选）
+### 3. 运行 CrewAI 多智能体分析（可选）
 
 ```bash
 # 单次分析
@@ -64,8 +58,8 @@ docker compose up -d
 
 | 容器路径 | 宿主机路径 | 说明 |
 |---------|-----------|------|
-| `/app/portfolio.json` | `./portfolio.json` | 持仓数据 |
-| `/app/history/` | `./history/` | 运行日志 |
+| `/app/portfolio.json` | `./data/portfolio.json` | 持仓数据（compose 已设 `DVPACK_PORTFOLIO_FILE`，容器删除不丢） |
+| `/app/history/` | `./history/` | 运行日志（compose 已设 `DVPACK_HISTORY_DIR`） |
 | `/app/data/` | `./data/` | 其他数据 |
 
 ## 定时任务
@@ -88,5 +82,7 @@ crontab -e
 
 1. **API Key** 必须在 `.env` 中配置，否则 LLM 分析无法运行
 2. **时区** 默认为 `Asia/Shanghai`，确保交易时段判断正确
-3. **数据持久化** 挂载了 `portfolio.json` 和 `history/`，删除容器不丢失数据
+3. **数据持久化** 挂载了 `data/` 与 `history/`，删除容器不丢数据；`portfolio.json` 落在 `./data/` 下，由应用自己创建
 4. **内存** 建议 Docker 分配至少 1GB 内存给容器
+
+5. **数据落盘位置** 由 `DVPACK_PORTFOLIO_FILE` / `DVPACK_HISTORY_DIR` 决定；`docker compose` 已替你设好。绕过 compose 直接 `docker run` 时要自己带上，否则持仓写在容器的 `/app` 内层，删容器即丢。

@@ -16,6 +16,10 @@ services:
       - PYTHONUNBUFFERED=1
       # 持久化 Agent 状态库（含 -wal/-shm 一并落在挂载卷内）
       - STATE_DB_PATH=/app/data/state.db
+      # 持仓与历史落到挂载卷(代码支持这两个变量; 不设则留在 /app 内层,
+      # 容器一删就没了)
+      - DVPACK_PORTFOLIO_FILE=/app/data/portfolio.json
+      - DVPACK_HISTORY_DIR=/app/history
     # 默认循环模式
     command: ["python", "run_virtual_v4.py", "--loop"]
 
@@ -36,6 +40,10 @@ services:
       - TZ=Asia/Shanghai
       - PYTHONUNBUFFERED=1
       - STATE_DB_PATH=/app/data/state.db
+      # 持仓与历史落到挂载卷(代码支持这两个变量; 不设则留在 /app 内层,
+      # 容器一删就没了)
+      - DVPACK_PORTFOLIO_FILE=/app/data/portfolio.json
+      - DVPACK_HISTORY_DIR=/app/history
     # 需要手动启动: docker compose run stock-analyst
     command: ["python", "crew.py"]
     profiles:
@@ -60,6 +68,10 @@ services:
       - PYTHONUNBUFFERED=1
       # 持久化 Agent 状态库（含 -wal/-shm 一并落在挂载卷内）
       - STATE_DB_PATH=/app/data/state.db
+      # 持仓与历史落到挂载卷(代码支持这两个变量; 不设则留在 /app 内层,
+      # 容器一删就没了)
+      - DVPACK_PORTFOLIO_FILE=/app/data/portfolio.json
+      - DVPACK_HISTORY_DIR=/app/history
       - DASHBOARD_HOST=0.0.0.0
       - DASHBOARD_PORT=5000
     ports:

@@ -8,8 +8,14 @@ from typing import Dict, List
 import data_fetcher as df
 
 
-PORTFOLIO_FILE = os.path.join(os.path.dirname(__file__), "portfolio.json")
-HISTORY_DIR = os.path.join(os.path.dirname(__file__), "history")
+# 持仓与历史目录默认钉在模块目录(与改动前一致)。容器里这两个目录需要落到
+# 挂载卷上, 否则 `docker compose down` 之后持仓就没了 —— 用环境变量覆盖,
+# 不设时行为一字不变。
+_HERE = os.path.dirname(__file__)
+PORTFOLIO_FILE = (os.environ.get("DVPACK_PORTFOLIO_FILE")
+                  or os.path.join(_HERE, "portfolio.json"))
+HISTORY_DIR = (os.environ.get("DVPACK_HISTORY_DIR")
+               or os.path.join(_HERE, "history"))
 
 # CrewAI 用线程池跑任务，持仓会被多个线程同时读写；这个锁只保证单进程内互斥。
 _PORTFOLIO_LOCK = threading.RLock()
@@ -17,6 +23,9 @@ _PORTFOLIO_LOCK = threading.RLock()
 
 def ensure_dirs():
     os.makedirs(HISTORY_DIR, exist_ok=True)
+    parent = os.path.dirname(os.path.abspath(PORTFOLIO_FILE))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
 
 
 def load_portfolio() -> Dict:
