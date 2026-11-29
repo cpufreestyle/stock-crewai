@@ -14,7 +14,8 @@ jobs:
       - name: Generate Wiki
         run: |
           mkdir -p wiki
-          cat > wiki/index.md << 'EOF'
+          # 不加引号: 引号会禁用所有展开, $(date) 会变成字面量写进文件
+          cat > wiki/index.md << EOF
           # 📁 Stock CrewAI Wiki
 
           > 自动生成 · 最后更新: $(date '+%Y-%m-%d %H:%M')
@@ -38,6 +39,8 @@ jobs:
           git config user.name "GitHub Actions Bot"
           git config user.email "actions@github.com"
           git add wiki/
-          git diff --cached --quiet || exit 0
+          # --quiet 在"有改动"时返回 1。原来的 `|| exit 0` 把这条判反了:
+          # 有改动反而立刻退出, 导致 wiki 从来没被提交过。
+          git diff --cached --quiet && exit 0
           git commit -m "docs(wiki): auto-sync [skip ci]"
           git push
