@@ -31,7 +31,6 @@ history/
 # Docker
 .docker/
 data/
-portfolio.json.example
 
 # 临时/调试文件（仅根目录；tests/ 目录必须可入库）
 /temp_*.py
