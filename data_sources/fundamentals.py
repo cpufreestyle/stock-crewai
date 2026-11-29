@@ -103,44 +103,48 @@ def get_fundamental_data(stock_code: str) -> Dict:
     return get_fundamental_batch([stock_code]).get(stock_code, {})
 
 def get_news_sentiment(keyword: str = "A股", days: int = 3) -> List[Dict]:
-    """获取财经新闻。
+    """获取财经快讯（东财公开接口）。
 
-    不用 ak.stock_news_em()，两个原因：
-      1. 它内部 str.replace(regex=True) 在 pandas3 + pyarrow 后端下走 RE2，
-         而 RE2 不认反斜杠 u 转义，直接抛 ArrowInvalid，整条新闻腿静默变空；
-      2. 它的默认参数是 symbol="603777"，不传参等于只查某只个股。
-    改用东财公开搜索接口 + 纯字符串清洗（不用正则）。
+    不用 ak.stock_news_em()：它在 pandas3 + pyarrow 后端下把
+    `df.str.replace(regex=True)` 交给 RE2，而 RE2 不认反斜杠 u 转义，
+    直接抛 ArrowInvalid，整条新闻腿静默变空；且其默认 symbol="603777"，
+    不传参本来就不是"A 股"。
+
+    这里取东财快讯列表（公开 JSON，2026-11-30 实测 50 条/次、时间戳新鲜），
+    纯字符串清洗，不走正则。关键词只用于结果过滤，不参与请求。
     """
     import requests
 
     try:
         resp = requests.get(
-            "https://search-api-web.eastmoney.com/search/jsonp",
-            params={
-                "cb": "",
-                "param": _news_param(keyword),
-            },
+            "https://newsapi.eastmoney.com/kuaixun/v1/"
+            "getlist_102_ajaxResult_50_1_.html",
             headers={"User-Agent": "Mozilla/5.0",
-                     "Referer": "https://so.eastmoney.com/"},
+                     "Referer": "https://kuaixun.eastmoney.com/"},
             timeout=8,
         )
-        text = resp.text.strip()
-        start, end = text.find("("), text.rfind(")")
-        payload = text[start + 1:end] if start >= 0 and end > start else text
-        data = json.loads(payload)
-        rows = ((data.get("result") or {}).get("cmsArticleWebOld") or [])
-        out: List[Dict] = []
-        for item in rows[:10]:
-            out.append({
-                "新闻标题": _strip_tags(item.get("title") or ""),
-                "新闻内容": _strip_tags(item.get("content") or ""),
-                "发布时间": item.get("date") or "",
-                "文章来源": item.get("mediaName") or "",
-            })
-        return out
+        text = resp.text
+        body = text[text.find("{"):text.rfind("}") + 1]
+        data = json.loads(body)
     except Exception as e:
         print(f"[数据] 获取新闻失败: {type(e).__name__}: {e}")
         return []
+
+    items = data.get("LivesList") or []
+    out: List[Dict] = []
+    for item in items:
+        title = _strip_tags(item.get("title") or "")
+        if keyword and keyword != "A股" and keyword not in title:
+            continue
+        out.append({
+            "新闻标题": title,
+            "新闻内容": _strip_tags(item.get("digest") or ""),
+            "发布时间": item.get("showtime") or "",
+            "文章来源": "东方财富快讯",
+        })
+        if len(out) >= 10:
+            break
+    return out
 
 
 def _news_param(keyword: str) -> str:
