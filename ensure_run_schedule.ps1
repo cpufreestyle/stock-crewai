@@ -15,7 +15,11 @@ $vbs = Join-Path $Repo "run_crew_scheduled.vbs"
 Log ("task=" + $TaskName + " weekly Mon-Fri at " + $hhmm + " via " + $vbs)
 $existing = schtasks /query /tn $TaskName 2>$null
 if ($LASTEXITCODE -eq 0) { Log 'task exists, refreshing definition' } else { Log 'task missing, creating' }
-$tr = "wscript.exe " + $vbs
+# 直接调 pythonw: 不经 vbs, 返回码才能透给计划任务(否则永远 Last Result=0)。
+$pyw = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\pythonw.exe"
+if (-not (Test-Path $pyw)) { Log ("FATAL: pythonw not found: " + $pyw); exit 1 }
+$wrapper = Join-Path $Repo "run_crew_then_release.py"
+$tr = ('"{0}" -u "{1}"' -f $pyw, $wrapper)
 $out = schtasks /create /tn $TaskName /tr $tr /sc weekly /d MON,TUE,WED,THU,FRI /st $hhmm /rl LIMITED /it /f 2>&1
 Log ("schtasks: " + ($out -join " "))
 if ($LASTEXITCODE -ne 0) { Log 'FATAL: register task failed'; exit 1 }
@@ -23,6 +27,9 @@ if ($LASTEXITCODE -ne 0) { Log 'FATAL: register task failed'; exit 1 }
 $t = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 if ($t) {
     $t.Settings.StartWhenAvailable = $true
+    # 台式机无电池, 但把这两项关掉可避免任何 "电源状态" 引起的静默跳过
+    $t.Settings.DisallowStartIfOnBatteries = $false
+    $t.Settings.StopIfGoingOnBatteries = $false
     $t.Settings.ExecutionTimeLimit = "PT2H"
     Set-ScheduledTask -TaskName $TaskName -Settings $t.Settings | Out-Null
     Log "settings: StartWhenAvailable=true, ExecutionTimeLimit=2h"
