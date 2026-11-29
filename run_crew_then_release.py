@@ -48,7 +48,7 @@ def _other_crew_running() -> bool:
 def main() -> int:
     if _other_crew_running():
         return 0
-    # 计划任务里 vbs 以隐藏窗口拉起, stdout 无处可去, 自己落盘
+    # 计划任务用 pythonw 拉起(无控制台), stdout 无处可去, 自己落盘
     os.makedirs(os.path.join(REPO, "logs"), exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M")
     log_path = os.path.join(REPO, "logs", f"scheduled-run-{stamp}.log")
@@ -67,6 +67,18 @@ def main() -> int:
         proc = subprocess.Popen([PYTHON, "-u", "crew.py"], cwd=REPO, stdout=out, stderr=subprocess.STDOUT)
         proc.wait()
     say(f"crew.py exited rc={proc.returncode}, releasing model ...")
+    if proc.returncode != 0:
+        say("RESULT: FAILED (crew.py 非 0 退出, 详见同目录日志)")
+        try:
+            import wechat_notifier
+            wechat_notifier.send_text(
+                f"[stock-crewai] 每日分析失败 rc={proc.returncode}，"
+                f"日志 {log_path}")
+        except Exception as exc:   # 通知失败绝不影响主流程
+            say(f"notify skipped: {exc}")
+    else:
+        say("RESULT: OK")
+    logf.close()
     release_model()
     return proc.returncode
 

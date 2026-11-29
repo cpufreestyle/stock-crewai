@@ -61,7 +61,7 @@ python web_dashboard.py
 3. 启动 `ollama serve` 并预热模型（`warmup_llm.py`，失败自愈重试）
 4. 注册计划任务 `stock-crewai-daily-run`：工作日 15:35（`AUTORUN_HHMM` 可覆盖）
 
-到点由 `run_crew_scheduled.vbs` → `run_crew_then_release.py` 执行一轮分析，
+到点由 `pythonw -u run_crew_then_release.py` 直接执行一轮分析（不经 vbs：那层会把返回码吞掉，任务永远报成功），
 带防重入检查，结束后自动 `ollama stop` 卸载模型。
 手动补跑/改时间：`powershell -File ensure_run_schedule.ps1`。
 
