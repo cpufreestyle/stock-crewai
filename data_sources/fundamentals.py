@@ -23,6 +23,15 @@ from ._common import (
 )
 
 
+# 腾讯行情(qt.gtimg.cn)固定字段下标。实测校准于 2026-11-30:
+#   sz000001 PE(TTM)=5.46 PB=0.50 市值=2373.34亿
+#   sh600519 PE(TTM)=22.40 PB=6.79 市值=18405.70亿
+_TENCENT_PE_TTM = 39        # 市盈率(TTM)
+_TENCENT_PE_DYNAMIC = 52    # 市盈率(动态)
+_TENCENT_PB = 46            # 市净率
+_TENCENT_MARKET_CAP = 45    # 总市值(亿元)
+
+
 def _tencent_symbol(code: str) -> str:
     return ("sh" if code.startswith(("6", "9")) else "sz") + code
 
@@ -94,12 +103,59 @@ def get_fundamental_data(stock_code: str) -> Dict:
     return get_fundamental_batch([stock_code]).get(stock_code, {})
 
 def get_news_sentiment(keyword: str = "A股", days: int = 3) -> List[Dict]:
-    """获取财经新闻（模拟情感分析数据源）"""
+    """获取财经新闻。
+
+    不用 ak.stock_news_em()，两个原因：
+      1. 它内部 str.replace(regex=True) 在 pandas3 + pyarrow 后端下走 RE2，
+         而 RE2 不认反斜杠 u 转义，直接抛 ArrowInvalid，整条新闻腿静默变空；
+      2. 它的默认参数是 symbol="603777"，不传参等于只查某只个股。
+    改用东财公开搜索接口 + 纯字符串清洗（不用正则）。
+    """
+    import requests
+
     try:
-        df = ak.stock_news_em()
-        recent = df[df["发布时间"] >= (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")]
-        return recent.head(10).to_dict("records")
+        resp = requests.get(
+            "https://search-api-web.eastmoney.com/search/jsonp",
+            params={
+                "cb": "",
+                "param": _news_param(keyword),
+            },
+            headers={"User-Agent": "Mozilla/5.0",
+                     "Referer": "https://so.eastmoney.com/"},
+            timeout=8,
+        )
+        text = resp.text.strip()
+        start, end = text.find("("), text.rfind(")")
+        payload = text[start + 1:end] if start >= 0 and end > start else text
+        data = json.loads(payload)
+        rows = ((data.get("result") or {}).get("cmsArticleWebOld") or [])
+        out: List[Dict] = []
+        for item in rows[:10]:
+            out.append({
+                "新闻标题": _strip_tags(item.get("title") or ""),
+                "新闻内容": _strip_tags(item.get("content") or ""),
+                "发布时间": item.get("date") or "",
+                "文章来源": item.get("mediaName") or "",
+            })
+        return out
     except Exception as e:
-        print(f"[数据] 获取新闻失败: {e}")
+        print(f"[数据] 获取新闻失败: {type(e).__name__}: {e}")
         return []
+
+
+def _news_param(keyword: str) -> str:
+    """构造东财搜索接口的 param 字段(用 json.dumps, 不手拼引号)。"""
+    d = {"uid": "", "keyword": keyword, "type": ["cmsArticleWebOld"],
+         "client": "web", "clientType": "web", "clientVersion": "curr",
+         "param": {"cmsArticleWebOld": {
+             "searchScope": "default", "sort": "default",
+             "pageIndex": 1, "pageSize": 10, "preTag": "", "postTag": ""}}}
+    return json.dumps(d, ensure_ascii=False)
+
+
+def _strip_tags(text: str) -> str:
+    """去掉接口返回里的 <em> 高亮标签。纯字符串替换，不走正则。"""
+    for tag in ("<em>", "</em>", "&nbsp;"):
+        text = text.replace(tag, "")
+    return text.strip()
 
