@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # 任意分支 push 都跑: 本仓库实际开发在 codex/* 上, 只盯 main/master
+  # 等于让 CI 在开发线上全程空转(历史上一次都没跑过)。
   push:
-    branches: [main, master]
   pull_request:
     branches: [main, master]
 
