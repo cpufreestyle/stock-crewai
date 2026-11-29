@@ -20,11 +20,24 @@ def ensure_dirs():
 
 
 def load_portfolio() -> Dict:
-    """加载当前持仓"""
+    """加载当前持仓。
+
+    读不出来时回默认持仓，不抛：这个函数在各入口的启动路径上
+    （web_dashboard / broker_trader / run_virtual_v4），抛出去就是整个服务
+    起不来。实测踩过两种：
+      - 路径被 Docker 创建成**目录**（compose 挂载一个不存在的源文件时）
+        -> IsADirectoryError
+      - 并发写留下的半截 JSON -> JSONDecodeError
+    两种情况都记为警告并回默认值；正常可读时行为一字不变。
+    """
     with _PORTFOLIO_LOCK:
         if os.path.exists(PORTFOLIO_FILE):
-            with open(PORTFOLIO_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+            try:
+                with open(PORTFOLIO_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except (OSError, ValueError) as exc:
+                print("[portfolio] 读取 %s 失败(%s)，使用默认持仓"
+                      % (PORTFOLIO_FILE, exc), flush=True)
     return {
         "positions": {},
         "cash": 100000,

@@ -9,7 +9,8 @@ services:
       # 持久化：持仓数据 + 运行日志
       - ./data:/app/data
       - ./history:/app/history
-      - ./portfolio.json:/app/portfolio.json
+      # portfolio.json 不再单独挂载: 源文件不存在时 Docker 会把它建成**目录**,
+      # 容器里 cat 得到 Is a directory。持仓落在下方 ./data 持久卷里, 由应用创建。
     environment:
       - TZ=Asia/Shanghai
       - PYTHONUNBUFFERED=1
@@ -28,7 +29,8 @@ services:
     volumes:
       - ./data:/app/data
       - ./history:/app/history
-      - ./portfolio.json:/app/portfolio.json
+      # portfolio.json 不再单独挂载: 源文件不存在时 Docker 会把它建成**目录**,
+      # 容器里 cat 得到 Is a directory。持仓落在下方 ./data 持久卷里, 由应用创建。
       - ./result_latest.md:/app/result_latest.md
     environment:
       - TZ=Asia/Shanghai
@@ -49,7 +51,8 @@ services:
     volumes:
       - ./data:/app/data
       - ./history:/app/history
-      - ./portfolio.json:/app/portfolio.json
+      # portfolio.json 不再单独挂载: 源文件不存在时 Docker 会把它建成**目录**,
+      # 容器里 cat 得到 Is a directory。持仓落在下方 ./data 持久卷里, 由应用创建。
       - ./result_latest.md:/app/result_latest.md
       - ./templates:/app/templates
     environment:
