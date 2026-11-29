@@ -91,7 +91,7 @@ LOG_MAX_FILES = LOG_KEEP_DAYS * 24 * 6  # 每10分钟一次，约7天量
 # ========== 日志管理 ==========
 def setup_logging():
     """配置日志系统（使用 RotatingFileHandler）"""
-    history_dir = Path(__file__).parent / "history"
+    history_dir = Path(config.history_dir())
     history_dir.mkdir(exist_ok=True)
     
     log_file = history_dir / "trading.log"
@@ -116,7 +116,7 @@ def setup_logging():
 
 def cleanup_old_logs():
     """清理过期的历史日志文件"""
-    history_dir = Path(__file__).parent / "history"
+    history_dir = Path(config.history_dir())
     history_dir.mkdir(exist_ok=True)
     
     log_files = sorted(history_dir.glob("run_log_*.json"), key=lambda f: f.stat().st_mtime)
@@ -527,7 +527,7 @@ def execute_buy(candidates, portfolio_positions, cash, total_capital, realtime_d
 def calculate_performance_metrics():
     """计算绩效指标（实现已抽到 performance_metrics.py，此处只负责定位日志目录）"""
     from performance_metrics import read_total_values, compute_metrics
-    history_dir = Path(__file__).parent / "history"
+    history_dir = Path(config.history_dir())
     history_dir.mkdir(exist_ok=True)
     return compute_metrics(read_total_values(history_dir))
 
@@ -611,7 +611,7 @@ def _print_metrics(metrics):
 
 def _write_run_log(portfolio, candidates, alerts, buys, sells, metrics):
     """把一次运行的快照写入 history/run_log_*.json，返回日志路径"""
-    log_file = Path(__file__).parent / "history" / f"run_log_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
+    log_file = Path(config.history_dir()) / f"run_log_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
     log_file.parent.mkdir(exist_ok=True)
     with open(log_file, "w", encoding="utf-8") as handle:
         json.dump({

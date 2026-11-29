@@ -4,6 +4,7 @@ from flask_cors import CORS
 from flask_compress import Compress
 import json
 import os
+import config
 import time
 from datetime import datetime
 import sys
@@ -30,7 +31,7 @@ _agent_store = StateStore()
 _agent_bus = EventBus()
 
 # 配置
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "history")
+DATA_DIR = config.history_dir()
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 # ─── 内存缓存 (LRU, 30s TTL) ───────────────────────────────────────

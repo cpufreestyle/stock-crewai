@@ -5,6 +5,7 @@ import threading
 from datetime import datetime
 from typing import Dict, List
 
+import config
 import data_fetcher as df
 
 
@@ -14,8 +15,7 @@ import data_fetcher as df
 _HERE = os.path.dirname(__file__)
 PORTFOLIO_FILE = (os.environ.get("DVPACK_PORTFOLIO_FILE")
                   or os.path.join(_HERE, "portfolio.json"))
-HISTORY_DIR = (os.environ.get("DVPACK_HISTORY_DIR")
-               or os.path.join(_HERE, "history"))
+HISTORY_DIR = config.history_dir()
 
 # CrewAI 用线程池跑任务，持仓会被多个线程同时读写；这个锁只保证单进程内互斥。
 _PORTFOLIO_LOCK = threading.RLock()

@@ -3,6 +3,7 @@ import sys; sys.stdout.reconfigure(encoding='utf-8')
 
 import json
 import os
+import config
 from datetime import datetime
 import portfolio_tracker as pt
 from quant_metrics import calculate_max_drawdown, calculate_sharpe
@@ -70,7 +71,7 @@ def _print_trade_history():
     print("  交易历史")
     print("=" * 60)
 
-    history_dir = os.path.join(os.path.dirname(__file__), "history")
+    history_dir = config.history_dir()
     if not os.path.exists(history_dir):
         print("\n暂无交易记录")
         return

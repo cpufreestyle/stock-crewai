@@ -4,6 +4,7 @@
 """
 import sys
 import os
+import config
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import json
@@ -173,7 +174,7 @@ def run_monitor_once() -> dict:
 
     # 3. 保存运行日志
     try:
-        log_file = Path(__file__).parent.parent / "history" / f"run_log_{now.strftime('%Y%m%d_%H%M')}.json"
+        log_file = Path(config.history_dir()) / f"run_log_{now.strftime('%Y%m%d_%H%M')}.json"
         log_file.parent.mkdir(exist_ok=True)
 
         portfolio = pt.load_portfolio()

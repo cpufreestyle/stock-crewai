@@ -51,6 +51,19 @@ LOG_BACKUP_COUNT = 5                # 保留 5 个备份
 # 文件路径
 # ========================
 PORTFOLIO_FILE = "portfolio.json"
+
+
+def history_dir() -> str:
+    """历史目录。默认模块目录下的 history/, 可用环境变量覆盖。
+
+    容器里只有 /app/history 是挂载卷, 写死的 <module>/history 会落在
+    镜像层, 容器一删就没了 —— 统一从这里取。
+    """
+    import os
+    return (os.environ.get("DVPACK_HISTORY_DIR")
+            or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "history"))
+
 NET_VALUE_HISTORY_FILE = "net_value_history.json"
 
 # ========================
