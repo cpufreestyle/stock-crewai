@@ -61,6 +61,7 @@ docker compose up -d
 | `/app/portfolio.json` | `./data/portfolio.json` | 持仓数据（compose 已设 `DVPACK_PORTFOLIO_FILE`，容器删除不丢） |
 | `/app/history/` | `./history/` | 运行日志（compose 已设 `DVPACK_HISTORY_DIR`） |
 | `/app/data/` | `./data/` | 其他数据 |
+| `/app/recommendations/` | `./data/recommendations/` | 每日推荐与追踪记录（compose 已设 `DVPACK_RECOMMENDATIONS_DIR`） |
 
 ## 定时任务
 
@@ -85,4 +86,4 @@ crontab -e
 3. **数据持久化** 挂载了 `data/` 与 `history/`，删除容器不丢数据；`portfolio.json` 落在 `./data/` 下，由应用自己创建
 4. **内存** 建议 Docker 分配至少 1GB 内存给容器
 
-5. **数据落盘位置** 由 `DVPACK_PORTFOLIO_FILE` / `DVPACK_HISTORY_DIR` 决定；`docker compose` 已替你设好。绕过 compose 直接 `docker run` 时要自己带上，否则持仓写在容器的 `/app` 内层，删容器即丢。
+5. **数据落盘位置** 由 `DVPACK_PORTFOLIO_FILE` / `DVPACK_HISTORY_DIR` / `DVPACK_RECOMMENDATIONS_DIR` 决定；`docker compose` 已替你设好。绕过 compose 直接 `docker run` 时要自己带上，否则持仓与记录写在容器的 `/app` 内层，删容器即丢。

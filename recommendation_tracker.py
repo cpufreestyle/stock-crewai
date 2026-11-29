@@ -7,7 +7,10 @@ from datetime import datetime
 from typing import Dict, List
 
 
-TRACKER_DIR = os.path.join(os.path.dirname(__file__), "recommendations")
+# 默认仍钉在模块目录(与改动前一致); 容器里用 DVPACK_RECOMMENDATIONS_DIR
+# 指到挂载卷, 否则每日推荐记录会随容器删除一起丢。
+TRACKER_DIR = (os.environ.get("DVPACK_RECOMMENDATIONS_DIR")
+               or os.path.join(os.path.dirname(__file__), "recommendations"))
 
 
 def ensure_dirs():
